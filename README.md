@@ -78,6 +78,12 @@ list for follow-up) and a **WhatsApp follow-up** button on members with
 dues. The follow-up message can be edited from the signed-in bar
 (`{name}`, `{due}`, `{link}` are filled in). **Sign out** hides it all.
 
+## Viewer PINs
+
+A PIN listed in `VIEWER_PINS` (see the PYSS-Draw README) can see the
+admin-only parts here (categories, WhatsApp follow-up) but gets no
+**+ Record payment** button; the script also refuses payments from it.
+
 ## Recording payments from the app (owner and admins)
 
 Switched **off** by default. To turn it on, set `RECORD_PAYMENTS` to `true`

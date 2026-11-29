@@ -155,7 +155,7 @@ function rowHTML(m,showCountry){const start=m.start,d=due(m),np=PAY[m.sn]||[],np
  const plist=np.length?`<div class="pays"><h4>Paid since 25 Oct</h4>${np.map(p=>`<div class="pl"><span class="pd">${esc(fd(p.date))}</span><span class="pn">${esc(p.note)}</span><span class="pa">+${f(p.amount)}</span></div>`).join('')}</div>`:'';
  return `<div class="row b${bi(d)}r ${expanded.has(m.sn)?'x':''}" data-sn="${m.sn}"><div class="r1"><span class="nm">${esc(m.name)}${view!=='block'?`<span class="blk">${esc(m.block)}</span>`:''}${catTags(m)}</span><span class="due b${bi(d)}">${dueLabel(d)}</span></div>
  <div class="r2">ID ${m.id}${showCountry?' · '+esc(m.country):''} · joined ${m.join} · dues from ${m.start} · paid ${f(paid(m))} of ${f(m.exp)}${npt?`<span class="newp">+${f(npt)} new</span>`:''}</div>
- <div class="det"><div class="yrs">${yrs}</div>${plist}${waFollow(m)}${payOn?(formSn===m.sn?payFormHTML(m):`<button class="addbtn" data-add="${m.sn}">+ Record payment</button>`):''}</div></div>`}
+ <div class="det"><div class="yrs">${yrs}</div>${plist}${waFollow(m)}${canPay()?(formSn===m.sn?payFormHTML(m):`<button class="addbtn" data-add="${m.sn}">+ Record payment</button>`):''}</div></div>`}
 function groups(){const q=document.getElementById('q').value.trim().toLowerCase();
  const L=M.filter(m=>!q||(m.name+' '+m.id+' '+m.block+' '+m.country+' '+(m.cats||[]).join(' ')).toLowerCase().includes(q));
  if(view==='country'){const g={};L.forEach(m=>(g[m.country]=g[m.country]||[]).push(m));
@@ -274,6 +274,7 @@ function cached(){try{return JSON.parse(ls('pyssPay')||'null')}catch(e){return n
 // ---- Record payment (owner / admins; the sheet script checks the PIN and records who did it) ----
 const adminOn=/^https:\/\/script\.google\.com\//.test(APPS_SCRIPT_URL);
 const payOn=RECORD_PAYMENTS&&adminOn;
+function canPay(){return payOn&&!(WHO&&WHO.role==='viewer')}   // viewers see admin-only parts but cannot record payments
 let PIN=adminOn?(ls('pyssDuesPin')||''):'',WHO=null,formSn=null,draft={},saving=false,signingIn=false;
 // Admin-only data (categories, WhatsApp numbers): kept in memory only, never saved on the phone
 var ADMIN=null;
@@ -304,7 +305,7 @@ function drawWho(){const el=document.getElementById('whoBar');if(!adminOn){el.hi
     else toast(r&&r.error==='bad_pin'?'That PIN is wrong':r&&r.error==='locked'?'Too many wrong PINs. Try again in 10 minutes':"Couldn't reach the sheet script")}}
   else document.getElementById('siOpen').onclick=()=>{signingIn=true;drawWho()};
   return}
- el.hidden=false;el.innerHTML=`Signed in${WHO&&WHO.name?' as <b>'+esc(WHO.name)+'</b>':''}${WHO?` <span class="role ${WHO.role}">${WHO.role==='owner'?'Owner':'Admin'}</span>`:''} <button type="button" class="linkbtn" id="signOut">Sign out</button>`;
+ el.hidden=false;el.innerHTML=`Signed in${WHO&&WHO.name?' as <b>'+esc(WHO.name)+'</b>':''}${WHO?` <span class="role ${WHO.role}">${WHO.role==='owner'?'Owner':WHO.role==='viewer'?'Viewer':'Admin'}</span>`:''} <button type="button" class="linkbtn" id="signOut">Sign out</button>`;
  el.innerHTML+=ADMIN?` · <button type="button" class="linkbtn" id="fuEdit">Follow-up message</button>`:'';
  document.getElementById('signOut').onclick=signOut;
  const fe=document.getElementById('fuEdit');if(fe)fe.onclick=()=>{const box=document.getElementById('fuBox');box.hidden=!box.hidden;if(!box.hidden){document.getElementById('fuMsg').value=fuMsg()}}}
@@ -323,7 +324,7 @@ function payClick(e){if(!payOn)return false;
  const a=e.target.closest('[data-add]');if(a){formSn=+a.dataset.add;draft={date:today()};render();const i=document.getElementById(PIN?'pAmt':'pPin');i&&i.focus();return true}
  if(e.target.closest('[data-pcancel]')){formSn=null;draft={};render();return true}
  return !!e.target.closest('.pform')}
-const PAY_ERR={bad_pin:'That PIN is wrong.',locked:'Too many wrong PINs. Try again in 10 minutes.',no_pin_set:'No PINs are set in the sheet script yet.',no_pay_tab:'The sheet has no Payments tab.',pay_columns:'The Payments tab needs S/N and Amount headings.',bad_amount:'Enter an amount above 0.',bad_member:'Member not recognised.',busy:'Another entry is being saved. Try again in a moment.'};
+const PAY_ERR={not_allowed:'This PIN can view but not record payments. Ask an admin.',bad_pin:'That PIN is wrong.',locked:'Too many wrong PINs. Try again in 10 minutes.',no_pin_set:'No PINs are set in the sheet script yet.',no_pay_tab:'The sheet has no Payments tab.',pay_columns:'The Payments tab needs S/N and Amount headings.',bad_amount:'Enter an amount above 0.',bad_member:'Member not recognised.',busy:'Another entry is being saved. Try again in a moment.'};
 async function callScript(payload){let r;try{r=await fetch(APPS_SCRIPT_URL,{method:'POST',body:JSON.stringify(payload)})}catch(e){throw new Error('network')}
  const text=await r.text();try{return JSON.parse(text)}catch(e){return {ok:false,error:'script_error',message:text.replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim().slice(0,160)}}}
 document.getElementById('list').addEventListener('input',e=>{if(!e.target.closest('.pform'))return;readDraft();
