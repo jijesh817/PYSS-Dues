@@ -65,6 +65,17 @@ member's row and the app shows it on the next refresh. A blank Block cell
 keeps the block from the 25 Oct list. If there is no Members tab, the app
 uses the 25 Oct blocks.
 
+## Adding a new member
+
+Add a row to the **Members** tab with the next **S/N** (the app's list has
+1–109) and a **Name**; also fill **Member ID**, **Block** and **Country**.
+The app adds anyone whose S/N it doesn't already have, on the next refresh,
+in both this app and PYSS-Draw. Their dues are the yearly fees (2021–2024:
+2,000 · 2025–2026: 2,400) from the year in a **Dues from** column, else a
+**Joined** column, else the current year. A number in the **Due as on 25 Oct**
+column is used instead when filled in. Payments for the new S/N on the
+Payments tab are then recognised.
+
 ## Admin-only: categories and WhatsApp follow-up
 
 Member categories (e.g. `Admin`, `Former admin 2024–2026`) and WhatsApp
