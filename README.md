@@ -78,8 +78,9 @@ Payments tab are then recognised.
 
 ## Link to one member's dues
 
-Adding `#m=` and the S/N to the app link (e.g. `…/PYSS-Dues/#m=34`) opens only
-that member's card; **Show all members** goes back to the full list. The
+Adding `#m=` and the S/N to the app link (e.g. `…/PYSS-Dues/#m=34`) shows only
+that member's card (no list, totals or other members). Opening the plain
+link shows the full app as usual. The
 PYSS-Draw WhatsApp reminder uses this as `{duelink}`.
 
 ## Admin-only: categories and WhatsApp follow-up

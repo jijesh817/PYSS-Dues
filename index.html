@@ -84,7 +84,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .linkbtn{border:0;background:none;color:var(--acc);font-weight:700;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
 .siform{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.siform input{font:15px system-ui;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:130px}
 .wa{display:inline-flex;margin-top:8px;margin-right:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 14px}
-.fubox[hidden],.focus[hidden]{display:none}
+.fubox[hidden],.focus[hidden],.solohead[hidden]{display:none}
+/* Card-only view (link ending #m=SN from a WhatsApp reminder) */
+.solo .hero,.solo .legend,.solo .tabs,.solo #q,.solo .sortbar,.solo #focusBar,.solo .note,.solo .gh,.solo .act,.solo .addbtn,.solo .wa,.solo .payform{display:none!important}
+.solo .grp{border:0;box-shadow:none;background:transparent}.solo .body{display:block;border:0}
+.solo .row .det{display:block}.solo .row{cursor:default;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.solohead{padding:18px 4px 12px}.solohead h1{margin:0;font-size:22px}.solohead .sub{margin-top:4px}
 .fubox{margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut)}
 .fubox textarea{width:100%;min-height:180px;font:14px/1.45 system-ui,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff}
 .fubts{display:flex;justify-content:flex-end}
@@ -111,6 +116,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="tabs"><button class="tab on" data-v="country">Country</button><button class="tab" data-v="block">Block</button><button class="tab" data-v="category" hidden>Category</button><button class="tab" data-v="balance">Balance</button><button class="tab" data-v="all">All</button><button class="tab" data-v="paid" id="paidTab">Paid</button></div>
 <input type="search" id="q" placeholder="Search name, ID or block…">
 <div class="sortbar">Sort names by <select id="sort"><option value="due">Highest due first</option><option value="name">Name A–Z</option><option value="sn">S/N</option></select></div>
+<div class="solohead" id="soloHead" hidden><h1>PYSS Fund – Your dues</h1><div class="sub" id="soloSt"></div></div>
 <div class="focus" id="focusBar" hidden></div>
 <div id="list"></div>
 <div class="note"><b>How due is worked out:</b> dues start from the first year a member paid; if they have not paid yet, from their joining year. The first two years are 2,400 each, then 2,000 per year, up to 2026. Due = expected − total paid so far. Payments are counted as a total, so an extra payment in one year offsets a short one in another.<br><br><b>New payments</b> are recorded by the treasurer in the PYSS payments Google Sheet and appear here when you open or refresh the app.<br><br><b>Check:</b> ID 107 appears twice in the source list (Fidal Castro, S/N 38 and Sukesh Manthal, S/N 78). Payments are matched by S/N.<br><br><b>Blocks</b> come from the Members tab of the same sheet when it has S/N and Block columns.</div>
@@ -183,9 +189,11 @@ function tot(a){return a.reduce((s,m)=>s+Math.max(due(m),0),0)}
 let FOCUS=null;
 function readFocus(){const m=/(?:^#|&)m=(\d+)/.exec(location.hash);FOCUS=m?+m[1]:null;if(FOCUS)expanded.add(FOCUS)}
 function drawFocus(){const el=document.getElementById('focusBar'),m=FOCUS&&BYSN.get(FOCUS);el.hidden=!FOCUS;
+ document.body.classList.toggle('solo',!!FOCUS);document.getElementById('soloHead').hidden=!FOCUS;
+ if(FOCUS)document.getElementById('soloSt').textContent=m?'As on '+fd(today())+(Object.keys(PAY).length?', including payments recorded so far':''):(loading?'Loading…':'Member S/N '+FOCUS+' not found.');
  if(FOCUS)el.innerHTML=m?`<span>Showing <b>${esc(m.name)}</b> only</span><button class="btn" id="focusAll">Show all members</button>`:`<span>Member S/N ${FOCUS} not found (yet)</span><button class="btn" id="focusAll">Show all members</button>`;
  const b=document.getElementById('focusAll');if(b)b.onclick=()=>{FOCUS=null;history.replaceState(null,'',location.pathname+location.search);render()}}
-function toFocus(){const t=document.querySelector('.tabs'),el=document.getElementById('focusBar');window.scrollTo(0,el.getBoundingClientRect().top+scrollY-(t?t.offsetHeight:0)-12)}
+function toFocus(){window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{readFocus();render();if(FOCUS)toFocus()});
 function render(){kpis();drawFocus();const gs=groups();let ci=0;const q=document.getElementById('q').value.trim()||(FOCUS?'1':'');
  document.getElementById('list').innerHTML=gs.length?gs.map(g=>{const isOpen=open.has(g.key)||q||view==='all'||view==='paid';
@@ -199,7 +207,7 @@ list.addEventListener('click',e=>{
   copyText(txt);return}
  if(payClick(e))return;
  if(e.target.closest('.det'))return;
- const r=e.target.closest('.row');if(r){const sn=+r.dataset.sn;expanded.has(sn)?expanded.delete(sn):expanded.add(sn);r.classList.toggle('x');return}
+ const r=e.target.closest('.row');if(r&&FOCUS)return;if(r){const sn=+r.dataset.sn;expanded.has(sn)?expanded.delete(sn):expanded.add(sn);r.classList.toggle('x');return}
  const h=e.target.closest('.gh');if(h){const g=h.parentElement;g.classList.toggle('open');g.classList.contains('open')?open.add(g.dataset.k):open.delete(g.dataset.k)}});
 function copyText(txt){
  if(navigator.share&&/Android|iPhone|iPad/i.test(navigator.userAgent)){navigator.share({text:txt}).catch(()=>{});return}
