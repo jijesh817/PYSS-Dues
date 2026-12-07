@@ -89,6 +89,22 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .solo .hero,.solo .legend,.solo .tabs,.solo #q,.solo .sortbar,.solo #focusBar,.solo .note,.solo .gh,.solo .act,.solo .addbtn,.solo .wa,.solo .payform{display:none!important}
 .solo .grp{border:0;box-shadow:none;background:transparent}.solo .body{display:block;border:0}
 .solo .row .det{display:block}.solo .row{cursor:default;border-radius:14px;background:#fff;border:1px solid var(--line)}
+.scard{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px;font-variant-numeric:tabular-nums}
+.sname{font-size:24px;font-weight:800;line-height:1.2;color:#0f172a}
+.smeta{margin-top:6px;font-size:16px;color:#334155;display:flex;flex-wrap:wrap;align-items:center;gap:6px}.smeta .blk{font-size:14px;margin:0;padding:2px 8px}
+.sdue{margin-top:16px;border-radius:14px;padding:14px 16px;border:2px solid var(--bc);background:var(--bs)}
+.sdue span{display:block;font-size:15px;font-weight:700;color:var(--bt);text-transform:uppercase;letter-spacing:.04em}
+.sdue b{display:block;font-size:44px;line-height:1.1;font-weight:800;color:var(--bt);letter-spacing:.01em}
+.sstats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.sstats div{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.sstats span{display:block;font-size:14px;color:#475569;font-weight:600}.sstats b{display:block;font-size:24px;font-weight:800;color:#0f172a}
+.syh{margin:18px 0 8px;font-size:15px;font-weight:700;color:#334155}
+.syrs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.syr{border-radius:12px;padding:10px 6px;text-align:center;background:#dcfce7;color:#14532d;border:1px solid #bbf7d0}
+.syr span{display:block;font-size:16px;font-weight:600}.syr b{display:block;font-size:24px;font-weight:800;margin-top:2px}
+.syr.no{background:#fee2e2;color:#7f1d1d;border-color:#fecaca}.syr.no b{font-size:17px;padding:4px 0 3px}
+.syr.na{background:#f1f5f9;color:#64748b;border-color:#e2e8f0}.syr.na b{font-size:17px;padding:4px 0 3px}
+.scard .pays{margin-top:14px}.scard .pl{font-size:15px}
 .solohead{padding:18px 4px 12px}.solohead h1{margin:0;font-size:22px}.solohead .sub{margin-top:4px}
 .fubox{margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut)}
 .fubox textarea{width:100%;min-height:180px;font:14px/1.45 system-ui,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff}
@@ -195,7 +211,16 @@ function drawFocus(){const el=document.getElementById('focusBar'),m=FOCUS&&BYSN.
  const b=document.getElementById('focusAll');if(b)b.onclick=()=>{FOCUS=null;history.replaceState(null,'',location.pathname+location.search);render()}}
 function toFocus(){window.scrollTo(0,0)}
 window.addEventListener('hashchange',()=>{readFocus();render();if(FOCUS)toFocus()});
-function render(){kpis();drawFocus();const gs=groups();let ci=0;const q=document.getElementById('q').value.trim()||(FOCUS?'1':'');
+const BTXT=['#15803d','#a16207','#c2410c','#b91c1c','#991b1b'];
+function soloHTML(m){const d=due(m),b=bi(d),np=PAY[m.sn]||[];
+ const yrs=YRS.map((y,i)=>{const p=m.pays[i];const c=y<m.start?'na':(p?'':'no');return `<div class="syr ${c}"><span>${y}</span><b>${p?f(p):y<m.start?'Not due':'Not paid'}</b></div>`}).join('');
+ const plist=np.length?`<div class="pays"><h4>Paid since 25 Oct</h4>${np.map(p=>`<div class="pl"><span class="pd">${esc(fd(p.date))}</span><span class="pn">${esc(p.note)}</span><span class="pa">+${f(p.amount)}</span></div>`).join('')}</div>`:'';
+ return `<div class="scard"><div class="sname">${esc(m.name)}</div>
+ <div class="smeta"><span class="blk">${esc(m.block)}</span><span>${esc(m.country)}${m.id?' · ID '+esc(m.id):''} · joined ${m.join}</span></div>
+ <div class="sdue" style="--bc:${BCOL[b][0]};--bs:${BCOL[b][1]};--bt:${BTXT[b]}"><span>${d>0?'Balance due':d<0?'Paid in advance':'All dues cleared'}</span><b>${d===0?'✓ 0':f(Math.abs(d))}</b></div>
+ <div class="sstats"><div><span>Paid so far</span><b>${f(paid(m))}</b></div><div><span>Total ${m.start}–${YRS[YRS.length-1]}</span><b>${f(m.exp)}</b></div></div>
+ <div class="syh">Year by year</div><div class="syrs">${yrs}</div>${plist}</div>`}
+function render(){kpis();drawFocus();if(FOCUS){const m=BYSN.get(FOCUS);document.getElementById('list').innerHTML=m?soloHTML(m):'';return}const gs=groups();let ci=0;const q=document.getElementById('q').value.trim()||(FOCUS?'1':'');
  document.getElementById('list').innerHTML=gs.length?gs.map(g=>{const isOpen=open.has(g.key)||q||view==='all'||view==='paid';
   const st=g.band!=null?`--gc:${BCOL[g.band][0]};--gb:${BCOL[g.band][1]}`:`--gc:${CCOL[ci++%CCOL.length]}`;return `<div class="grp ${isOpen?'open':''}" style="${st}" data-k="${esc(g.key)}"><div class="gh">${g.icon?`<span class="flag">${g.icon}</span>`:''}<div class="t"><b>${esc(g.title)}</b><span>${g.items.length} member${g.items.length>1?'s':''}${g.sub?' · '+g.sub:''}</span></div><span class="amt${g.paid?' paid':''}">${g.paid?'+'+f(g.items.reduce((s,m)=>s+newPaid(m),0)):f(tot(g.items))}</span><span class="chev">›</span></div>
   <div class="body">${sorted(g.items).map(m=>rowHTML(m,view!=='country')).join('')}<div class="act"><button class="btn" data-copy="${esc(g.key)}">Copy list</button></div></div></div>`}).join(''):(view==='paid'&&!document.getElementById('q').value.trim()?'<div class="sub">No payments recorded since 25 Oct yet.</div>':'<div class="sub">No matches.</div>')}
