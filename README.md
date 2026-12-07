@@ -70,11 +70,17 @@ uses the 25 Oct blocks.
 Add a row to the **Members** tab with the next **S/N** (the app's list has
 1–109) and a **Name**; also fill **Member ID**, **Block** and **Country**.
 The app adds anyone whose S/N it doesn't already have, on the next refresh,
-in both this app and PYSS-Draw. Their dues are the yearly fees (2021–2024:
-2,000 · 2025–2026: 2,400) from the year in a **Dues from** column, else a
-**Joined** column, else the current year. A number in the **Due as on 25 Oct**
+in both this app and PYSS-Draw. Their dues follow the usual rule (2,400 for each
+of their first two years, then 2,000 a year) from the year in a **Dues from**
+column, else a **Joined** column, else the current year. A number in the **Due as on 25 Oct**
 column is used instead when filled in. Payments for the new S/N on the
 Payments tab are then recognised.
+
+## Link to one member's dues
+
+Adding `#m=` and the S/N to the app link (e.g. `…/PYSS-Dues/#m=34`) opens only
+that member's card; **Show all members** goes back to the full list. The
+PYSS-Draw WhatsApp reminder uses this as `{duelink}`.
 
 ## Admin-only: categories and WhatsApp follow-up
 

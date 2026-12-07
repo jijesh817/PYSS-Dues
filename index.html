@@ -66,6 +66,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .b0{background:#dcfce7;color:#166534}.b1{background:#fef9c3;color:#854d0e}.b2{background:#ffedd5;color:#9a3412}.b3{background:#fecaca;color:#991b1b}.b4{background:#dc2626;color:#fff}
 .row.b0r{border-left-color:#22c55e}.row.b1r{border-left-color:#eab308}.row.b2r{border-left-color:#f97316}.row.b3r{border-left-color:#ef4444}.row.b4r{border-left-color:#b91c1c}
 .act{display:flex;justify-content:flex-end;padding:8px 14px;border-top:1px solid var(--line);background:#f8fafc}
+.focus{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--accs);border:1px solid #bfdbfe;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:14px}
 .btn{border:1px solid #bfdbfe;background:var(--accs);color:var(--acc);border-radius:8px;padding:6px 12px;font-size:13px;font-weight:600;cursor:pointer}
 .note{font-size:12px;color:var(--mut);background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:16px}
 .iosTip{font-size:12px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:8px}
@@ -83,6 +84,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .linkbtn{border:0;background:none;color:var(--acc);font-weight:700;font-size:12px;text-decoration:underline;cursor:pointer;padding:0}
 .siform{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.siform input{font:15px system-ui;padding:6px 10px;border:1px solid var(--line);border-radius:8px;width:130px}
 .wa{display:inline-flex;margin-top:8px;margin-right:8px;background:#25d366;color:#fff;text-decoration:none;font-weight:800;font-size:13px;border-radius:999px;padding:7px 14px}
+.fubox[hidden],.focus[hidden]{display:none}
 .fubox{margin-top:8px;display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mut)}
 .fubox textarea{width:100%;min-height:180px;font:14px/1.45 system-ui,sans-serif;padding:8px;border:1px solid var(--line);border-radius:10px;color:var(--ink);background:#fff}
 .fubts{display:flex;justify-content:flex-end}
@@ -109,6 +111,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 <div class="tabs"><button class="tab on" data-v="country">Country</button><button class="tab" data-v="block">Block</button><button class="tab" data-v="category" hidden>Category</button><button class="tab" data-v="balance">Balance</button><button class="tab" data-v="all">All</button><button class="tab" data-v="paid" id="paidTab">Paid</button></div>
 <input type="search" id="q" placeholder="Search name, ID or block…">
 <div class="sortbar">Sort names by <select id="sort"><option value="due">Highest due first</option><option value="name">Name A–Z</option><option value="sn">S/N</option></select></div>
+<div class="focus" id="focusBar" hidden></div>
 <div id="list"></div>
 <div class="note"><b>How due is worked out:</b> dues start from the first year a member paid; if they have not paid yet, from their joining year. The first two years are 2,400 each, then 2,000 per year, up to 2026. Due = expected − total paid so far. Payments are counted as a total, so an extra payment in one year offsets a short one in another.<br><br><b>New payments</b> are recorded by the treasurer in the PYSS payments Google Sheet and appear here when you open or refresh the app.<br><br><b>Check:</b> ID 107 appears twice in the source list (Fidal Castro, S/N 38 and Sukesh Manthal, S/N 78). Payments are matched by S/N.<br><br><b>Blocks</b> come from the Members tab of the same sheet when it has S/N and Block columns.</div>
 </div><div class="toast" id="toast"></div>
@@ -127,8 +130,7 @@ const M=RAW.map(r=>({sn:r[0],id:r[1],name:r[2],block:r[3],block0:r[3],country:r[
 const BYSN=new Map(M.map(m=>[m.sn,m]));
 // New members: any S/N in the Members tab that is not in the list above (needs a Name).
 // Dues = the yearly fees from their "Dues from" year (or Joined year), unless the "Due" column gives an amount.
-const FEE=[2000,2000,2000,2000,2400,2400];   // fee for each year in YRS
-const expFrom=start=>YRS.reduce((a,y,i)=>a+(y>=start?FEE[i]:0),0);
+const expFrom=start=>YRS.reduce((a,y)=>a+(y<start?0:y-start<2?2400:2000),0);   // first two years 2,400 each, then 2,000 a year
 function addMembers(N){for(let i=M.length-1;i>=0;i--)if(M[i].extra){BYSN.delete(M[i].sn);M.splice(i,1)}
  Object.values(N||{}).forEach(n=>{if(BYSN.has(n.sn))return;const m={sn:n.sn,id:n.id||'',name:n.name,block:n.block||'–',block0:n.block||'–',country:n.country||'Other',join:n.join,pays:YRS.map(()=>0),paid0:0,exp:n.exp,start:n.start,extra:true};M.push(m);BYSN.set(m.sn,m)})}
 const BANDS=[["Above 6,000","4+ years pending",d=>d>6000],["4,001 – 6,000","about 3 years pending",d=>d>4000&&d<=6000],["2,001 – 4,000","about 2 years pending",d=>d>2000&&d<=4000],["Up to 2,000","about 1 year pending",d=>d>0&&d<=2000],["Cleared","nothing due",d=>d<=0]];
@@ -164,7 +166,8 @@ function rowHTML(m,showCountry){const start=m.start,d=due(m),np=PAY[m.sn]||[],np
  <div class="r2">${m.id?'ID '+esc(m.id):'New member'}${showCountry?' · '+esc(m.country):''} · joined ${m.join} · dues from ${m.start} · paid ${f(paid(m))} of ${f(m.exp)}${npt?`<span class="newp">+${f(npt)} new</span>`:''}</div>
  <div class="det"><div class="yrs">${yrs}</div>${plist}${waFollow(m)}${canPay()?(formSn===m.sn?payFormHTML(m):`<button class="addbtn" data-add="${m.sn}">+ Record payment</button>`):''}</div></div>`}
 function groups(){const q=document.getElementById('q').value.trim().toLowerCase();
- const L=M.filter(m=>!q||(m.name+' '+m.id+' '+m.block+' '+m.country+' '+(m.cats||[]).join(' ')).toLowerCase().includes(q));
+ const L=M.filter(m=>FOCUS?m.sn===FOCUS:!q||(m.name+' '+m.id+' '+m.block+' '+m.country+' '+(m.cats||[]).join(' ')).toLowerCase().includes(q));
+ if(FOCUS)return L.length?[{key:'focus',title:L[0].name,sub:L[0].block+' · '+L[0].country,items:L,icon:FLAG[L[0].country]||'🌍'}]:[];
  if(view==='country'){const g={};L.forEach(m=>(g[m.country]=g[m.country]||[]).push(m));
   return Object.entries(g).map(([k,v])=>({key:'c:'+k,title:k,sub:'',items:v,icon:FLAG[k]||'🌍'})).sort((a,b)=>tot(b.items)-tot(a.items))}
  if(view==='block'){const g={};L.forEach(m=>(g[m.block]=g[m.block]||[]).push(m));
@@ -176,7 +179,15 @@ function groups(){const q=document.getElementById('q').value.trim().toLowerCase(
   return items.length?[{key:'paid',title:'Paid since 25 Oct',sub:'',items,paid:true}]:[]}
  return [{key:'all',title:'All members',sub:'',items:L}]}
 function tot(a){return a.reduce((s,m)=>s+Math.max(due(m),0),0)}
-function render(){kpis();const gs=groups();let ci=0;const q=document.getElementById('q').value.trim();
+// A link ending #m=34 (sent in WhatsApp reminders) opens just that member's card.
+let FOCUS=null;
+function readFocus(){const m=/(?:^#|&)m=(\d+)/.exec(location.hash);FOCUS=m?+m[1]:null;if(FOCUS)expanded.add(FOCUS)}
+function drawFocus(){const el=document.getElementById('focusBar'),m=FOCUS&&BYSN.get(FOCUS);el.hidden=!FOCUS;
+ if(FOCUS)el.innerHTML=m?`<span>Showing <b>${esc(m.name)}</b> only</span><button class="btn" id="focusAll">Show all members</button>`:`<span>Member S/N ${FOCUS} not found (yet)</span><button class="btn" id="focusAll">Show all members</button>`;
+ const b=document.getElementById('focusAll');if(b)b.onclick=()=>{FOCUS=null;history.replaceState(null,'',location.pathname+location.search);render()}}
+function toFocus(){const t=document.querySelector('.tabs'),el=document.getElementById('focusBar');window.scrollTo(0,el.getBoundingClientRect().top+scrollY-(t?t.offsetHeight:0)-12)}
+window.addEventListener('hashchange',()=>{readFocus();render();if(FOCUS)toFocus()});
+function render(){kpis();drawFocus();const gs=groups();let ci=0;const q=document.getElementById('q').value.trim()||(FOCUS?'1':'');
  document.getElementById('list').innerHTML=gs.length?gs.map(g=>{const isOpen=open.has(g.key)||q||view==='all'||view==='paid';
   const st=g.band!=null?`--gc:${BCOL[g.band][0]};--gb:${BCOL[g.band][1]}`:`--gc:${CCOL[ci++%CCOL.length]}`;return `<div class="grp ${isOpen?'open':''}" style="${st}" data-k="${esc(g.key)}"><div class="gh">${g.icon?`<span class="flag">${g.icon}</span>`:''}<div class="t"><b>${esc(g.title)}</b><span>${g.items.length} member${g.items.length>1?'s':''}${g.sub?' · '+g.sub:''}</span></div><span class="amt${g.paid?' paid':''}">${g.paid?'+'+f(g.items.reduce((s,m)=>s+newPaid(m),0)):f(tot(g.items))}</span><span class="chev">›</span></div>
   <div class="body">${sorted(g.items).map(m=>rowHTML(m,view!=='country')).join('')}<div class="act"><button class="btn" data-copy="${esc(g.key)}">Copy list</button></div></div></div>`}).join(''):(view==='paid'&&!document.getElementById('q').value.trim()?'<div class="sub">No payments recorded since 25 Oct yet.</div>':'<div class="sub">No matches.</div>')}
@@ -362,7 +373,8 @@ document.getElementById('fuMsg').addEventListener('input',e=>{ls('pyssFuMsg',e.t
 document.getElementById('fuReset').onclick=()=>{ls('pyssFuMsg','');document.getElementById('fuMsg').value=FU_DEF;render()};
 if(adminOn&&PIN)loadAdmin();
 (()=>{const c=cached();if(c&&c.P){PAY=c.P;applyBlocks(c.B)}})();
-setTabs();render();loadPayments();
+readFocus();setTabs();render();loadPayments();
+if(FOCUS)setTimeout(()=>toFocus(),50);
 </script>
 </body>
 </html>
